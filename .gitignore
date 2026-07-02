@@ -1,0 +1,21 @@
+# Ambiente Virtual (Evita o erro dos arquivos gigantes)
+scripts/venv312/
+venv/
+env/
+ENV/
+
+# Arquivos internos do Python (Caches compilados)
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Arquivos do Sistema Operacional (Lixo do Windows/Mac)
+Thumbs.db
+.DS_Store
+
+# Pastas de IDEs (Opcional, mas recomendado)
+.vscode/
+.idea/
+
+venv312/

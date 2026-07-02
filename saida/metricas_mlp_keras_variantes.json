@@ -1,0 +1,144 @@
+{
+  "sem_peso": {
+    "modelo": "MLP (Keras/TensorFlow)",
+    "variante": "sem_peso",
+    "config": {
+      "arquitetura": "64 -> dropout(0.2) -> 32 -> 16 -> 3(softmax)",
+      "otimizador": "SGD",
+      "learning_rate": 0.05,
+      "momentum": 0.9,
+      "class_weight": null,
+      "epocas_treinadas": 47
+    },
+    "acuracia": 0.7133,
+    "f1_macro": 0.4974,
+    "classification_report": {
+      "baixo": {
+        "precision": 0.796229802513465,
+        "recall": 0.8738916256157635,
+        "f1-score": 0.833255049318929,
+        "support": 1015.0
+      },
+      "medio": {
+        "precision": 0.6,
+        "recall": 0.0273972602739726,
+        "f1-score": 0.05240174672489083,
+        "support": 219.0
+      },
+      "alto": {
+        "precision": 0.5451197053406999,
+        "recall": 0.6836027713625866,
+        "f1-score": 0.6065573770491803,
+        "support": 433.0
+      },
+      "accuracy": 0.713257348530294,
+      "macro avg": {
+        "precision": 0.6471165026180549,
+        "recall": 0.5282972190841075,
+        "f1-score": 0.49740472436433336,
+        "support": 1667.0
+      },
+      "weighted avg": {
+        "precision": 0.7052250041773784,
+        "recall": 0.713257348530294,
+        "f1-score": 0.6717871636795196,
+        "support": 1667.0
+      }
+    },
+    "matriz_confusao": [
+      [
+        887,
+        3,
+        125
+      ],
+      [
+        91,
+        6,
+        122
+      ],
+      [
+        136,
+        1,
+        296
+      ]
+    ],
+    "classes": [
+      "baixo",
+      "medio",
+      "alto"
+    ],
+    "n_treino": 6664,
+    "n_teste": 1667
+  },
+  "com_peso": {
+    "modelo": "MLP (Keras/TensorFlow)",
+    "variante": "com_peso",
+    "config": {
+      "arquitetura": "64 -> dropout(0.2) -> 32 -> 16 -> 3(softmax)",
+      "otimizador": "SGD",
+      "learning_rate": 0.05,
+      "momentum": 0.9,
+      "class_weight": "balanced",
+      "epocas_treinadas": 33
+    },
+    "acuracia": 0.6245,
+    "f1_macro": 0.5288,
+    "classification_report": {
+      "baixo": {
+        "precision": 0.8448660714285714,
+        "recall": 0.7458128078817734,
+        "f1-score": 0.7922553636839351,
+        "support": 1015.0
+      },
+      "medio": {
+        "precision": 0.2676991150442478,
+        "recall": 0.5525114155251142,
+        "f1-score": 0.36065573770491804,
+        "support": 219.0
+      },
+      "alto": {
+        "precision": 0.5109717868338558,
+        "recall": 0.37644341801385683,
+        "f1-score": 0.43351063829787234,
+        "support": 433.0
+      },
+      "accuracy": 0.6244751049790042,
+      "macro avg": {
+        "precision": 0.541178991102225,
+        "recall": 0.5582558804735815,
+        "f1-score": 0.5288072465622419,
+        "support": 1667.0
+      },
+      "weighted avg": {
+        "precision": 0.682313108814487,
+        "recall": 0.6244751049790042,
+        "f1-score": 0.6423712699937312,
+        "support": 1667.0
+      }
+    },
+    "matriz_confusao": [
+      [
+        757,
+        146,
+        112
+      ],
+      [
+        54,
+        121,
+        44
+      ],
+      [
+        85,
+        185,
+        163
+      ]
+    ],
+    "classes": [
+      "baixo",
+      "medio",
+      "alto"
+    ],
+    "n_treino": 6664,
+    "n_teste": 1667
+  }
+}
