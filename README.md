@@ -1,37 +1,68 @@
-# Projeto IC — Classificação de Risco de Queimada (Etapa 1)
+# Wildfire Risk Classification in the Legal Amazon
 
-Pipeline completo, do dado bruto ao relatório interativo, referente à **Etapa 1** do
-projeto de pesquisa (classificação supervisionada — ver `metadata_e_fontes.docx`).
+Machine learning pipeline that classifies wildfire risk (low, medium or high) for fire events detected by satellite in the nine states of Brazil's Legal Amazon.
 
-## Estrutura
+Undergraduate research project (PIBIC scholarship) at the Federal University of Pará (UFPA), from September 2025 to August 2026.
 
-```
-projeto/
-├── data/
-│   ├── dataset_queimadas_1000_registros.xlsx   # dataset original
-│   └── brasil_amazonia_legal.geojson           # limites dos 9 estados da Amazônia Legal
-├── scripts/
-│   ├── 01_eda.py                 # análise exploratória
-│   ├── 02_preprocessing.py       # limpeza + engenharia de atributos
-│   ├── 03_train_model.py         # Random Forest (baseline)
-│   ├── 05_train_mlp_sklearn.py   # MLP + grid de taxa de aprendizado/momentum/arquitetura
-│   ├── 06_train_mlp_keras.py     # mesmo MLP em Keras/TensorFlow, com curvas de treino
-│   └── 07_generate_report.py     # monta o relatório HTML interativo
-├── saida/                     # tudo gerado pelos scripts (criado automaticamente)
-└── requirements.txt
-```
+## Results
 
-## Como rodar
+Trained and tested on 8,331 real fire events from January 5 to June 2, 2026, with an 80/20 stratified split.
+
+| Model | Accuracy | Macro F1 |
+|---|---|---|
+| Neural network (MLP, scikit-learn) | **75.7%** | 0.618 |
+| Random Forest (300 trees) | 72.2% | **0.620** |
+| Neural network (MLP, Keras, class weights) | 62.4% | 0.529 |
+
+**Medium risk is the hard class.** The scikit-learn network finds 92% of the low-risk events and 64% of the high-risk ones, but only 26% of the medium-risk ones. Medium is 13% of the data and overlaps with the classes on both sides.
+
+### From synthetic to real data
+
+The first version used a synthetic dataset of 1,000 records and reached up to 95% accuracy. That number did not hold on real data, so the results above are the ones that count.
+
+### What did not work
+
+Creating synthetic samples of the medium class (SMOTE, training set only) did not help. The Random Forest F1 for that class stayed about the same (0.37 to 0.36), and the neural network got worse (macro F1 from 0.618 to 0.605). The change was reverted.
+
+## Data
+
+| Source | Used for |
+|---|---|
+| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) (VIIRS) | Satellite fire detections, grouped into events by place and day |
+| [Open-Meteo](https://open-meteo.com/) (ERA5) | Daily temperature, rain, humidity and wind, by state |
+| [INPE Fire Risk](https://dataserver-coids.inpe.br/queimadas/queimadas/riscofogo_meteorologia/observado/risco_fogo/) | The label: official risk index, read at the location of each event |
+
+INPE publishes five risk categories. The project groups them into three: minimum and low become **low**, medium stays **medium**, and high and critical become **high**.
+
+## Pipeline
+
+| Script | What it does |
+|---|---|
+| `08_baixar_firms.py` | Downloads fire detections from NASA FIRMS |
+| `09_baixar_clima_e_desmatamento.py` | Downloads weather data and, if available, deforestation alerts |
+| `11_baixar_risco_inpe.py` | Downloads the INPE index and reads it at each event |
+| `10_montar_dataset_real.py` | Joins the sources into one dataset |
+| `01_eda.py` | Exploratory analysis |
+| `02_preprocessing.py` | Cleaning, date features and one-hot encoding |
+| `03_train_model.py` | Random Forest baseline |
+| `05_train_mlp_sklearn.py` | Neural network, comparing 7 configurations |
+| `06_train_mlp_keras.py` | Neural network in Keras, with training curves |
+| `07_generate_report.py` | Interactive HTML report with map and model comparison |
+
+The code comments and the report are in Portuguese.
+
+## Run it
 
 ```bash
-cd projeto
 python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
+source venv/bin/activate      # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-
 cd scripts
-python 00_corrigir_geografia.py
-python 01_eda.py
+```
+
+The processed data is already in `saida/`, so you can train and build the report directly:
+
+```bash
 python 02_preprocessing.py
 python 03_train_model.py
 python 05_train_mlp_sklearn.py
@@ -39,110 +70,34 @@ python 06_train_mlp_keras.py
 python 07_generate_report.py
 ```
 
-Ao final, abra `saida/relatorio_queimadas.html` direto no navegador — não precisa de
-servidor, todo o processamento roda no próprio HTML (o único requisito é internet
-para carregar Leaflet/Chart.js/fontes via CDN na primeira vez).
-
-## O que cada etapa faz
-
-- **00_corrigir_geografia.py** — o dataset sintético tem `latitude`/`longitude` geradas
-  de forma independente da coluna `uf`: **91% dos registros caem fora do estado
-  rotulado**. Este script recalcula a UF real por point-in-polygon contra o GeoJSON
-  (com fallback por distância pro estado mais próximo, para pontos fora dos 9
-  polígonos). A partir daqui, mapa, EDA e modelo usam a UF geograficamente correta —
-  a coluna original fica preservada como `uf_dataset_original` para auditoria.
-- **01_eda.py** — estatísticas por UF/bioma, série mensal (n° de focos, área queimada,
-  risco médio), matriz de correlação. Serve de base para o mapa e para a futura Etapa 2
-  (predição de série temporal com RNN/LSTM).
-- **02_preprocessing.py** — remove duplicatas, extrai `mes`/`ano`/`estacao` (seca vs.
-  chuvosa) da data, faz one-hot encoding de `bioma`, `uf`, `uso_solo`, `estacao`.
-- **03_train_model.py** — `RandomForestClassifier` (300 árvores, `class_weight="balanced"`
-  por causa do desbalanceamento das classes), split 80/20 estratificado, salva modelo
-  (`modelo_rf.joblib`), métricas (`metricas_modelo.json`) e importância de atributos.
-  No dataset atual: **acurácia 91%, F1-macro 88.5%**.
-- **05_train_mlp_sklearn.py** — perceptron multicamada (`MLPClassifier`), com um grid
-  de 7 configurações variando solver (sgd/adam), taxa de aprendizado, momentum e
-  arquitetura — exatamente o objetivo específico do projeto. Escolhe a melhor por
-  F1-macro e salva modelo + scaler + o grid completo (`experimento_mlp.csv`).
-  No dataset atual: **acurácia 93%, F1-macro 92.2%**.
-- **06_train_mlp_keras.py** — a mesma tarefa em Keras/TensorFlow (64→32→16→3,
-  SGD com momentum explícito), conforme a metodologia do projeto. Salva o histórico
-  de treino/validação por época (`historico_treino_keras.json`) para as curvas de
-  loss/acurácia no relatório. No dataset atual: **acurácia 93.5%, F1-macro 92.1%**.
-- **07_generate_report.py** — junta tudo (GeoJSON + dados + métricas dos 3 modelos)
-  em um único HTML com Leaflet (mapa com toggle coroplético/pontos), comparação de
-  modelos, tabela do experimento de hiperparâmetros e curvas de treino do Keras.
-
-## Experimentos que não funcionaram
-
-Vale documentar tentativas que não deram certo — isso também é ciência.
-
-**SMOTE para balancear a classe "médio" (13% dos dados reais)**: testamos
-sobre-amostragem sintética (SMOTE) no conjunto de treino do Random Forest e do
-MLP, aplicada só no treino (nunca no teste). Resultado:
-- Random Forest: F1 da classe "médio" praticamente igual (0.37 → 0.36).
-- MLP: piorou (F1-macro caiu de 0.618 para 0.605, acurácia de 75,7% para 68%).
-
-**Hipótese**: a classe "médio" do índice do INPE (risco 0,4–0,7) provavelmente
-se sobrepõe, no espaço de atributos, com "baixo" e "alto" vizinhos — ou seja,
-há exemplos de risco médio com clima/focos parecidos demais com os das classes
-adjacentes. O SMOTE interpola pontos sintéticos entre vizinhos reais da classe
-minoritária; se essa classe já ocupa uma zona ambígua do espaço de atributos,
-os pontos sintéticos caem nessa mesma zona confusa e não ensinam uma fronteira
-de decisão nova — só adicionam ruído. Isso indica uma limitação do problema
-(sobreposição real entre risco médio e as classes vizinhas), não da técnica.
-Decisão: revertido, mantendo apenas `class_weight="balanced"` no Random Forest.
-
-## Próximos passos sugeridos (Etapa 2 do projeto)
-
-- Usar `saida/eda/serie_mensal.csv` como ponto de partida para uma RNN/LSTM de
-  predição de série temporal (n° de focos ou área queimada por mês).
-- Comparar desempenho da LSTM com uma CNN 1D simples, conforme a metodologia
-  descrita no projeto (Lara-Benítez et al., 2021).
-- Se quiser aumentar a base, dá para plugar dados reais do MapBiomas/PRODES/NASA
-  FIRMS no lugar do dataset sintético atual, mantendo o mesmo pipeline.
-
-## Dados reais (NASA FIRMS + Open-Meteo + INPE Risco de Fogo)
-
-Scripts que baixam dados reais do **primeiro semestre de 2026** (01/01 a 02/06 —
-recorte fixado pela cobertura real do índice oficial de risco do INPE) pra
-substituir o dataset sintético, mantendo o mesmo esquema de colunas.
+To download the data again, get a free [FIRMS key](https://firms.modaps.eosdis.nasa.gov/api/map_key/) and set it first:
 
 ```bash
-cd scripts
-python 08_baixar_firms.py                    # focos de calor reais (precisa de MAP_KEY)
-python 09_baixar_clima_e_desmatamento.py      # clima real + alertas de desmatamento
-python 11_baixar_risco_inpe.py                # índice OFICIAL de risco de fogo do INPE
-python 10_montar_dataset_real.py              # junta tudo em saida/dataset_corrigido.csv
-python 01_eda.py                              # a partir daqui, roda tudo igual
-python 02_preprocessing.py
-python 03_train_model.py
-python 05_train_mlp_sklearn.py
-python 07_generate_report.py
+export FIRMS_MAP_KEY=your-key      # Windows PowerShell: $env:FIRMS_MAP_KEY="your-key"
+python 08_baixar_firms.py
+python 09_baixar_clima_e_desmatamento.py
+python 11_baixar_risco_inpe.py
+python 10_montar_dataset_real.py
+python 01_eda.py
 ```
 
-**Atenção:** esses scripts (`08`, `09`, `10`, `11`) não foram testados rodando de
-verdade — o ambiente onde eu os escrevi não tem acesso a essas APIs. Se der erro,
-me manda a mensagem que eu ajusto. O `11` em especial tem risco maior de precisar
-de ajuste: ele lê arquivos NetCDF do INPE e eu não consegui abrir um pra confirmar
-o nome exato das variáveis internas — o script tenta nomes comuns e imprime o que
-encontrar no terminal.
+Open `index.html` in a browser to see the report.
 
-**Por que o rótulo de risco agora é diferente do que eu tinha proposto antes:**
-Classificação supervisionada exige um rótulo verdadeiro (dado por uma fonte
-externa), não um que o próprio modelo inventa. Nos dados reais não existe um
-rótulo de risco pronto por evento — então, em vez de fabricar um com uma fórmula
-circular (que usava as mesmas variáveis que alimentam o modelo), o `11` baixa o
-**índice oficial de Risco de Fogo do INPE** (Programa Queimadas, escala 0–1,
-5 categorias oficiais mapeadas para as 3 usadas aqui: baixo/médio/alto) e amostra
-o valor na coordenada exata de cada foco. Isso é publicado diariamente em
-`https://dataserver-coids.inpe.br/queimadas/queimadas/riscofogo_meteorologia/observado/risco_fogo/`,
-mas só tem cobertura até 02/06/2026 — por isso o projeto ficou com esse recorte.
+## Limitations
 
-**Aproximações que ainda restam** (documentadas em detalhe no topo do
-`10_montar_dataset_real.py`):
-- `uso_solo`: fica `"Nao_classificado"` — não há cruzamento com MapBiomas ainda.
-- `area_queimada_ha`: heurística a partir de `n_focos`/`frp_total`, não é o produto
-  científico real de área queimada (MODIS MCD64A1).
-- `area_desmatada_km2`: vem do DETER (TerraBrasilis) se a API responder; senão
-  fica 0 (não confundir com "sem desmatamento" — é "sem alerta capturado").
+- **Weather is by state, not by event.** All events in a state on the same day share the same weather values.
+- **Biome is approximate.** Each state gets a single predominant biome.
+- **Burned area is an estimate** based on the number and intensity of detections, not a measured product.
+- **Land use and deforestation carry no information yet.** Land use is not classified, and deforestation is zero for every event in the current dataset.
+- **The split is random, not by date.** Events close in time can be in both training and test, so accuracy on future months may be lower.
+- **It covers January to June only**, so most of the Amazon dry season is missing.
+
+## Next steps
+
+- Split by date to measure performance on future periods
+- Add land use from MapBiomas and a full year of data
+- Forecast monthly fire counts with a time-series model
+
+## Author
+
+Gustavo Balbi Queiroz · [LinkedIn](https://www.linkedin.com/in/gustavo-balbi) · [Portfolio](https://gustavobalbi.vercel.app)

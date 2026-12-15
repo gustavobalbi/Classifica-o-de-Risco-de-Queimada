@@ -6,9 +6,6 @@ Baixa duas coisas, por estado (UF), para 2026:
     mas pode estar bloqueado dependendo da rede; se falhar, o script segue
     sem essa parte e o script 10 usa uma area_desmatada_km2 aproximada.
 
-IMPORTANTE - nao testado ao vivo (minha sandbox nao acessa
-api.open-meteo.com nem terrabrasilis.dpi.inpe.br).
-
 Roda: python 09_baixar_clima_e_desmatamento.py  (depois de 08_baixar_firms.py)
 Saida: ../saida/real_clima_diario.csv
        ../saida/real_desmatamento_mensal.csv  (se o DETER responder)
