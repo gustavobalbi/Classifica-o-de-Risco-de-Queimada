@@ -81,7 +81,7 @@ python 10_montar_dataset_real.py
 python 01_eda.py
 ```
 
-Open `index.html` in a browser to see the report.
+The published report is `index.html`. Running `07_generate_report.py` writes a new one to `saida/relatorio_queimadas.html`.
 
 ## Limitations
 
