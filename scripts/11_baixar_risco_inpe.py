@@ -12,10 +12,9 @@ Metodologia do indice (INPE, "Risco de Fogo: Metodologia do Calculo"):
   Aqui mapeamos as 5 categorias oficiais para as 3 usadas no resto do
   pipeline: Minimo+Baixo -> baixo(0), Medio -> medio(1), Alto+Critico -> alto(2).
 
-IMPORTANTE - nao testado ao vivo (nao consigo baixar/abrir .nc do INPE
-daqui pra confirmar o nome exato das variaveis dentro do arquivo). O script
-tenta nomes comuns de variavel/coordenada e imprime o que encontrar no
-primeiro arquivo baixado - se nao bater, me manda esse print que eu ajusto.
+O script tenta nomes comuns de variavel/coordenada do NetCDF e imprime o que
+encontrar no primeiro arquivo baixado, para facilitar o ajuste se o INPE mudar
+o formato.
 
 Fonte: https://dataserver-coids.inpe.br/queimadas/queimadas/riscofogo_meteorologia/observado/risco_fogo/
 Cobertura confirmada: 01/01/2026 a 02/06/2026 (por isso o projeto usa esse
@@ -148,8 +147,8 @@ if faltantes:
 if not resultados:
     raise SystemExit(
         "Nenhum risco foi extraido. Provavelmente os nomes de variavel/coordenada "
-        "nao bateram com os candidatos testados - roda de novo e me manda o print "
-        "de 'Variaveis do NetCDF' e 'Coordenadas' que apareceu (se apareceu)."
+        "nao bateram com os candidatos testados. Confira as linhas 'Variaveis do NetCDF' "
+        "e 'Coordenadas' acima e ajuste a lista de nomes no script."
     )
 
 risco = pd.DataFrame(resultados)

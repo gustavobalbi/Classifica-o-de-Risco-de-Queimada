@@ -5,7 +5,7 @@ Amazonia Legal em 2026, e agrupa em "eventos" (celulas espaco-temporais)
 no mesmo espirito do dataset sintetico: cada linha final tem n_focos e
 frp_total agregados, nao um hotspot individual.
 
-IMPORTANTE - nao testado ao vivo (minha sandbox nao acessa firms.modaps.eosdis.nasa.gov).
+Precisa da variavel de ambiente FIRMS_MAP_KEY.
 Se der erro HTTP, o mais provavel e a MAP_KEY invalida/expirada ou o SOURCE
 sem cobertura para a data (ver comentario sobre NRT vs SP mais abaixo).
 
@@ -15,6 +15,7 @@ Roda: python 08_baixar_firms.py
 Saida: ../saida/real_firms_eventos.csv
 """
 import json
+import os
 import time
 from datetime import date, timedelta
 from pathlib import Path
@@ -26,7 +27,9 @@ from shapely.geometry import Point, shape
 # ---------------------------------------------------------------------------
 # CONFIGURACAO - ajuste aqui
 # ---------------------------------------------------------------------------
-MAP_KEY = "f3d7efe75b420ac4380c663b928154be"  # troque se expirar/gerar uma nova
+MAP_KEY = os.environ.get("FIRMS_MAP_KEY")
+if not MAP_KEY:
+    raise SystemExit("Defina a variavel de ambiente FIRMS_MAP_KEY (ver README).")
 DATA_INICIO = date(2026, 1, 1)
 # escopo do projeto = 1o semestre de 2026, alinhado com a cobertura real do
 # indice oficial de risco de fogo do INPE (ver 11_baixar_risco_inpe.py),
